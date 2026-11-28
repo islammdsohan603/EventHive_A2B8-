@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 
 import { pool } from "../../database/db";
 import { AppError } from "../../utils/AppError";
-import type { userRigester } from "./auth.interface";
+import type { userLogin, userRigester } from "./auth.interface";
 
 export const signUpService = async (payload: userRigester) => {
   // Step 1: Validate required fields
@@ -85,4 +85,53 @@ export const signUpService = async (payload: userRigester) => {
 
     throw error;
   }
+};
+
+export const loginService = async (payload: userLogin) => {
+  if (
+    !payload ||
+    typeof payload.email !== "string" ||
+    typeof payload.password !== "string" ||
+    !payload.email.trim() ||
+    !payload.password
+  ) {
+    throw new AppError(400, "Email and password are required");
+  }
+
+  const email = payload.email.trim().toLowerCase();
+  const password = payload.password;
+
+  // Step 3: Find User
+  const result = await pool.query(
+    `
+      SELECT
+        id,
+        name,
+        email,
+        password,
+        role
+      FROM users
+      WHERE email = $1
+    `,
+    [email],
+  );
+
+  const user = result.rows[0];
+
+  if (!user) {
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  const isPasswordMatched = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordMatched) {
+    throw new AppError(401, "Invalid email or password");
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
 };
