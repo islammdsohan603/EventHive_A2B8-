@@ -1,5 +1,7 @@
 import bcrypt from "bcrypt";
+import Jwt from "jsonwebtoken";
 
+import config from "../../config";
 import { pool } from "../../database/db";
 import { AppError } from "../../utils/AppError";
 import type { userLogin, userRigester } from "./auth.interface";
@@ -128,10 +130,19 @@ export const loginService = async (payload: userLogin) => {
     throw new AppError(401, "Invalid email or password");
   }
 
-  return {
+  const jwtPayload = {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
+  };
+
+  const token = Jwt.sign(jwtPayload, config.jwt_secret, {
+    expiresIn: "5m",
+  });
+
+  return {
+    token,
+    user: jwtPayload,
   };
 };
