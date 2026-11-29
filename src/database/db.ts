@@ -35,33 +35,46 @@ export const initDataBase = async (): Promise<void> => {
     `);
 
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS events(
+  CREATE TABLE IF NOT EXISTS events (
 
-      id SERIAL PRIMARY KEY,
-      title VARCHAR(255) NOT NULL,
-      description TEXT NOT NULL,
-      category VARCHAR(100) NOT NULL,
-      date TIMESTAMPTZ NOT NULL,
-      location TEXT NOT NULL,
-      total_seats INTEGER NOT NULL,
-      available_seats INTEGER NOT NULL,
-      price NUMERIC(10,2 ) NOT NULL,
-      organizer_id INTEGER NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id SERIAL PRIMARY KEY,
 
-       CONSTRAINT available_seats_check CHECK(
-       available_seats>=0 AND available_seats <=total_seats
-       ),
+    title VARCHAR(255) NOT NULL,
 
-       CONSTRAINT event_price_check CHECK(
-       price>=0
-       ),
+    description TEXT NOT NULL,
 
-       CONSTRAINT fk_events_organizer FOREIGN KEY (organizer_id) REFERENCES users(id) ON DELETE RESTRICT
+    category VARCHAR(100) NOT NULL,
 
-      )
-      `);
+    date TIMESTAMPTZ NOT NULL,
+
+    location TEXT NOT NULL,
+
+    total_seats INTEGER NOT NULL,
+
+    available_seats INTEGER NOT NULL,
+
+    price NUMERIC(10, 2) NOT NULL,
+
+  
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT total_seats_check
+      CHECK (total_seats > 0),
+
+    CONSTRAINT available_seats_check
+      CHECK (
+        available_seats >= 0
+        AND available_seats <= total_seats
+      ),
+
+    CONSTRAINT event_price_check
+      CHECK (price >= 0) 
+
+  );
+`);
 
     console.log("Users Table Created Successfully!");
   } catch (error) {
