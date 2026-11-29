@@ -1,6 +1,7 @@
 import { pool } from "../../database/db";
-import type { EventCreateInput } from "./event.interface";
+import type { EventCreateInput, EventUpdateInput } from "./event.interface";
 
+// Create Event
 const eventsCreateService = async (payload: EventCreateInput) => {
   const { title, description, category, date, location, total_seats, price } =
     payload;
@@ -26,31 +27,76 @@ const eventsCreateService = async (payload: EventCreateInput) => {
   return result.rows[0];
 };
 
-//all event get
-
+// Get All Events
 const eventService = async () => {
-  const singleEvents = await pool.query(`
+  const result = await pool.query(`
     SELECT * FROM events
-    `);
+    ORDER BY created_at DESC
+  `);
 
-  return singleEvents.rows;
+  return result.rows;
 };
 
-// single event get
-
-const sinleEventService = async (id: string) => {
-  const singleEventsData = await pool.query(
+// Get Single Event
+const singleEventService = async (id: string) => {
+  const result = await pool.query(
     `
-    SELECT * FROM events WHERE id=$1
+      SELECT * FROM events
+      WHERE id = $1
     `,
     [id],
   );
 
-  return singleEventsData.rows[0];
+  return result.rows[0] ?? null;
+};
+
+// Update Single Event
+const updateSingleEventService = async (
+  id: string,
+  payload: EventUpdateInput,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  const result = await pool.query(
+    `
+      UPDATE events
+      SET
+        title = COALESCE($2, title),
+        description = COALESCE($3, description),
+        category = COALESCE($4, category),
+        date = COALESCE($5, date),
+        location = COALESCE($6, location),
+        total_seats = COALESCE($7, total_seats),
+
+        available_seats = available_seats +
+          (COALESCE($7, total_seats) - total_seats),
+
+        price = COALESCE($8, price),
+        updated_at = CURRENT_TIMESTAMP
+
+      WHERE id = $1
+
+      RETURNING *
+    `,
+    [
+      id,
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      price ?? null,
+    ],
+  );
+
+  return result.rows[0] ?? null;
 };
 
 export const eventsServices = {
   eventsCreateService,
   eventService,
-  sinleEventService,
+  singleEventService,
+  updateSingleEventService,
 };

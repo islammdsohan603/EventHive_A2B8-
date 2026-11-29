@@ -7,5 +7,7 @@ router.post("/events", eventsControllers.eventsCreateController);
 //all events get method
 router.get("/events", eventsControllers.eventController);
 // events single event by id
-router.get("/events/:id",eventsControllers.singleEventController)
+router.get("/events/:id", eventsControllers.singleEventController);
+// update events
+router.put("/events/:id", eventsControllers.updateEventController);
 export const eventRouter = router;

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import type { EventUpdateInput } from "./event.interface";
 import { eventsServices } from "./event.service";
 
 const eventsCreateController = async (
@@ -58,7 +59,7 @@ const singleEventController = async (
 ) => {
   try {
     const { id } = req.params;
-    const singleEvent = await eventsServices.sinleEventService(id);
+    const singleEvent = await eventsServices.singleEventService(id);
 
     return res.status(200).json({
       success: true,
@@ -75,8 +76,45 @@ const singleEventController = async (
   }
 };
 
+// update events data
+
+const updateEventController = async (
+  req: Request<{ id: string }, {}, EventUpdateInput>,
+  res: Response,
+) => {
+  try {
+    const { id } = req.params;
+
+    const updatedEvent = await eventsServices.updateSingleEventService(
+      id,
+      req.body,
+    );
+
+    if (!updatedEvent) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: updatedEvent,
+    });
+  } catch (error) {
+    console.error("Event Update Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
 export const eventsControllers = {
   eventsCreateController,
   eventController,
   singleEventController,
+  updateEventController,
 };
