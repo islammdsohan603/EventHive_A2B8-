@@ -94,9 +94,23 @@ const updateSingleEventService = async (
   return result.rows[0] ?? null;
 };
 
+// delete Service
+
+const deleteEventService = async (id: string) => {
+  const delet = await pool.query(
+    `
+  DELETE FROM events WHERE id=$1 RETURNING *
+  `,
+    [id],
+  );
+
+  return delet.rows[0] ?? null;
+};
+
 export const eventsServices = {
   eventsCreateService,
   eventService,
   singleEventService,
   updateSingleEventService,
+  deleteEventService,
 };

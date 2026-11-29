@@ -112,9 +112,42 @@ const updateEventController = async (
   }
 };
 
+const deleteEventController = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const deletedEvent = await eventsServices.deleteEventService(id);
+
+    // Check Event Exists
+    if (!deletedEvent) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
+      data: deletedEvent,
+    });
+  } catch (error) {
+    console.error("Event Update Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
 export const eventsControllers = {
   eventsCreateController,
   eventController,
   singleEventController,
   updateEventController,
+  deleteEventController,
 };

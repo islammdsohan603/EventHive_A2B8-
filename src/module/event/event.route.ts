@@ -10,4 +10,6 @@ router.get("/events", eventsControllers.eventController);
 router.get("/events/:id", eventsControllers.singleEventController);
 // update events
 router.put("/events/:id", eventsControllers.updateEventController);
+// delet method
+router.delete("/events/:id",eventsControllers.deleteEventController)
 export const eventRouter = router;
