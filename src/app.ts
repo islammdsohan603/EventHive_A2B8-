@@ -11,14 +11,14 @@ app.use(express.json());
 // Middleware
 app.use(express.json());
 
+// routes
+app.use("/api/v1/auth", authRouter);
+
 app.get("/", (req: Request, res: Response) => {
   return res.status(200).json({
     success: true,
     message: "Server is Connected Successfully!",
   });
 });
-
-// routes
-app.use("/api/v1/auth", authRouter);
 
 export default app;
