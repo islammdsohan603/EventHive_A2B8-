@@ -26,6 +26,21 @@ const eventsCreateService = async (payload: EventCreateInput) => {
   return result.rows[0];
 };
 
+// event get
+
+const eventService = async () => {
+
+
+  const singleEvents=await pool.query(`
+    SELECT * FROM events
+    `)
+
+    return singleEvents.rows[0]
+
+
+};
+
 export const eventsServices = {
   eventsCreateService,
+  eventService,
 };

@@ -24,6 +24,32 @@ const eventsCreateController = async (
   }
 };
 
+// events get controllers
+
+const eventController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const event = await eventsServices.eventService();
+
+    return res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: [event],
+    });
+  } catch (error) {
+    console.error("Event Creation Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
 export const eventsControllers = {
   eventsCreateController,
+  eventController,
 };
