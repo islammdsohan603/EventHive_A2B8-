@@ -26,21 +26,31 @@ const eventsCreateService = async (payload: EventCreateInput) => {
   return result.rows[0];
 };
 
-// event get
+//all event get
 
 const eventService = async () => {
-
-
-  const singleEvents=await pool.query(`
+  const singleEvents = await pool.query(`
     SELECT * FROM events
-    `)
+    `);
 
-    return singleEvents.rows[0]
+  return singleEvents.rows;
+};
 
+// single event get
 
+const sinleEventService = async (id: string) => {
+  const singleEventsData = await pool.query(
+    `
+    SELECT * FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  return singleEventsData.rows[0];
 };
 
 export const eventsServices = {
   eventsCreateService,
   eventService,
+  sinleEventService,
 };

@@ -24,7 +24,7 @@ const eventsCreateController = async (
   }
 };
 
-// events get controllers
+//all events get controllers
 
 const eventController = async (
   req: Request,
@@ -37,7 +37,33 @@ const eventController = async (
     return res.status(200).json({
       success: true,
       message: "Events retrieved successfully",
-      data: [event],
+      data: event,
+    });
+  } catch (error) {
+    console.error("Event Creation Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
+// single events data get
+
+const singleEventController = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const singleEvent = await eventsServices.sinleEventService(id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: singleEvent,
     });
   } catch (error) {
     console.error("Event Creation Error:", error);
@@ -52,4 +78,5 @@ const eventController = async (
 export const eventsControllers = {
   eventsCreateController,
   eventController,
+  singleEventController,
 };
