@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
-import type { EventUpdateInput } from "./event.interface";
+import { AppError } from "../../utils/AppError";
+import type { EventCreateInput, EventUpdateInput } from "./event.interface";
 import { eventsServices } from "./event.service";
 
 const eventsCreateController = async (
@@ -8,8 +9,26 @@ const eventsCreateController = async (
   next: NextFunction,
 ) => {
   try {
-    const event = await eventsServices.eventsCreateService(req.body);
+    // Step 1: Check Authentication
+    if (!req.user) {
+      throw new AppError(401, "Unauthorized. Please login first.");
+    }
 
+    // Step 2: Check Organizer Role
+    if (req.user.role !== "organizer") {
+      throw new AppError(403, "Only organizers can create events.");
+    }
+
+    // Step 3: Get Organizer ID from JWT
+    const organizerId = req.user.id;
+
+    // Step 4: Call Service
+    const event = await eventsServices.eventsCreateService(
+      req.body as EventCreateInput,
+      organizerId,
+    );
+
+    // Step 5: Send Response
     return res.status(201).json({
       success: true,
       message: "Event created successfully",

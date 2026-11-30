@@ -1,14 +1,14 @@
-// import "express";
+import "express";
 
-// declare global {
-//   namespace Express {
-//     interface Request {
-//       user?: {
-//         id: number;
-//         role: "attendee" | "organizer";
-//       };
-//     }
-//   }
-// }
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: number;
+        role: "attendee" | "organizer";
+      };
+    }
+  }
+}
 
-// export {};
+export {};

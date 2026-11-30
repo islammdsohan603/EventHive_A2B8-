@@ -55,7 +55,7 @@ export const initDataBase = async (): Promise<void> => {
 
     price NUMERIC(10, 2) NOT NULL,
 
-  
+    organizer_id INTEGER NOT NULL,
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -71,7 +71,12 @@ export const initDataBase = async (): Promise<void> => {
       ),
 
     CONSTRAINT event_price_check
-      CHECK (price >= 0) 
+      CHECK (price >= 0),
+
+    CONSTRAINT fk_events_organizer
+      FOREIGN KEY (organizer_id)
+      REFERENCES users(id)
+      ON DELETE RESTRICT
 
   );
 `);

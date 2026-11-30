@@ -7,9 +7,9 @@ dotenv.config({
 
 const port = Number(process.env.PORT || 5000);
 
-const dataBaseUrl = process.env.DATABASE_URL;
+const dataBaseUrl = process.env.DATABASE_URL as string;
 
-const jwt_secret = process.env.JWT_SECRET;
+const jwt_secret = process.env.JWT_SECRET as string;
 
 if (!jwt_secret) {
   throw new Error("jwt secret not found!");

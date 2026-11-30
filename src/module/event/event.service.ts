@@ -1,11 +1,36 @@
 import { pool } from "../../database/db";
+import { AppError } from "../../utils/AppError";
 import type { EventCreateInput, EventUpdateInput } from "./event.interface";
 
 // Create Event
-const eventsCreateService = async (payload: EventCreateInput) => {
+// Create Event
+const eventsCreateService = async (
+  payload: EventCreateInput,
+  organizerId: number,
+) => {
   const { title, description, category, date, location, total_seats, price } =
     payload;
 
+  // Basic Validation
+  if (
+    !title?.trim() ||
+    !description?.trim() ||
+    !category?.trim() ||
+    !date ||
+    !location?.trim()
+  ) {
+    throw new AppError(400, "All event fields are required");
+  }
+
+  if (!Number.isInteger(total_seats) || total_seats <= 0) {
+    throw new AppError(400, "Total seats must be greater than 0");
+  }
+
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+    throw new AppError(400, "Price must be 0 or greater");
+  }
+
+  // Insert Event
   const result = await pool.query(
     `
       INSERT INTO events (
@@ -16,12 +41,35 @@ const eventsCreateService = async (payload: EventCreateInput) => {
         location,
         total_seats,
         available_seats,
-        price
+        price,
+        organizer_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $6, $7)
-      RETURNING *
+      VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
+
+      RETURNING
+        id,
+        title,
+        description,
+        category,
+        date,
+        location,
+        total_seats,
+        available_seats,
+        price,
+        organizer_id,
+        created_at,
+        updated_at
     `,
-    [title, description, category, date, location, total_seats, price],
+    [
+      title.trim(),
+      description.trim(),
+      category.trim(),
+      date,
+      location.trim(),
+      total_seats,
+      price,
+      organizerId,
+    ],
   );
 
   return result.rows[0];

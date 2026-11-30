@@ -1,15 +1,24 @@
 import { Router } from "express";
+
 import { eventsControllers } from "./event.controller";
 
+import { auth } from "../../middleware/auth";
+
 const router = Router();
-// events post method
-router.post("/events", eventsControllers.eventsCreateController);
-//all events get method
+
+// Create Event - Organizer Only
+router.post("/events", auth, eventsControllers.eventsCreateController);
+
+// Get All Events - Public
 router.get("/events", eventsControllers.eventController);
-// events single event by id
+
+// Get Single Event - Public
 router.get("/events/:id", eventsControllers.singleEventController);
-// update events
-router.put("/events/:id", eventsControllers.updateEventController);
-// delet method
-router.delete("/events/:id",eventsControllers.deleteEventController)
+
+// Update Event - Authentication Required
+router.patch("/events/:id", auth, eventsControllers.updateEventController);
+
+// Delete Event - Authentication Required
+router.delete("/events/:id", auth, eventsControllers.deleteEventController);
+
 export const eventRouter = router;
