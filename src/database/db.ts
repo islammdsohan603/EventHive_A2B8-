@@ -81,6 +81,32 @@ export const initDataBase = async (): Promise<void> => {
   );
 `);
 
+    await pool.query(`
+  CREATE TABLE IF NOT EXISTS bookings(
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL,
+  attendee_id INTEGER NOT NULL,
+  tickets_booked INTEGER NOT NULL,
+  total_price NUMERIC(10,2 ) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'confirmed',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+
+  CONSTRAINT bookings_tickets_check CHECK(tickets_booked>0),
+
+  CONSTRAINT booking_total_price_check CHECK(total_price>=0),
+
+  CONSTRAINT bookings_status_check CHECK(status IN ('confirmed','cancelled')),
+
+  CONSTRAINT fk_bookings_event FOREIGN KEY(event_id) REFERENCES events(id) ON DELETE CASCADE,
+
+  CONSTRAINT fk_bookings_attendee FOREIGN KEY (attendee_id) REFERENCES users(id) ON DELETE RESTRICT
+
+
+  )
+  `);
+
     console.log("Users Table Created Successfully!");
   } catch (error) {
     console.error("Database Initialization Failed:", error);
