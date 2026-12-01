@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import Jwt from "jsonwebtoken";
+import Jwt, { type SignOptions } from "jsonwebtoken";
 
 import config from "../../config";
 import { pool } from "../../database/db";
@@ -132,17 +132,21 @@ export const loginService = async (payload: userLogin) => {
 
   const jwtPayload = {
     id: user.id,
-    name: user.name,
-    email: user.email,
     role: user.role,
   };
 
-  const token = Jwt.sign(jwtPayload, config.jwt_secret, {
-    expiresIn: "5m",
-  });
+  const jwtOptions: SignOptions = config.jwt_expires_in === undefined
+    ? {}
+    : { expiresIn: config.jwt_expires_in };
+  const token = Jwt.sign(jwtPayload, config.jwt_secret, jwtOptions);
 
   return {
     token,
-    user: jwtPayload,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
   };
 };

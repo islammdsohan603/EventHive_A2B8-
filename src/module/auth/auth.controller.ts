@@ -1,7 +1,7 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { loginService, signUpService } from "./auth.service";
 
-export const SignUpController = async (req: Request, res: Response) => {
+export const SignUpController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const createdUser = await signUpService(req.body);
 
@@ -11,14 +11,11 @@ export const SignUpController = async (req: Request, res: Response) => {
       data: createdUser,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "User registered failed!",
-    });
+    return next(error);
   }
 };
 
-export const loginController = async (req: Request, res: Response) => {
+export const loginController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const result = await loginService(req.body);
     return res.status(200).json({
@@ -27,9 +24,6 @@ export const loginController = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    return next(error);
   }
 };
