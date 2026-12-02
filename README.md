@@ -589,7 +589,7 @@ The assignment requires answers to any two of the following topics. Each answer 
 
 Add the public video link here when ready:
 
-- **Interview video:** https://drive.google.com/file/d/1J3iSD9C3pDGzqDE9sSiCxOUiQdv2-7ll/view?usp=sharing
+- **Interview video:** https://youtu.be/PL0N5V-Fy7Q
 
 ---
 
