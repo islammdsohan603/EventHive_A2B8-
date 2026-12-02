@@ -1,16 +1,27 @@
+import cors from "cors";
 import express, {
   type Application,
   type Request,
   type Response,
 } from "express";
+import globalErrorHandler from "./middleware/globalErrorHandler";
 import { authRouter } from "./module/auth/auth.route";
 import { bookingsRouters } from "./module/booking/booking.route";
 import { eventRouter } from "./module/event/event.route";
-import { AppError } from "./utils/AppError";
 const app: Application = express();
 
 // Middleware
 app.use(express.json());
+const corsOptions = {
+  origin: [
+    "http://localhost:3000",
+    "http://localhost:5000",
+    "http://localhost:5173",
+    "http://localhost:8000",
+  ],
+  optionsSuccessStatus: 200,
+};
+app.use(cors(corsOptions));
 
 // auth routes
 app.use("/api/v1/auth", authRouter);
@@ -32,23 +43,8 @@ app.use((req: Request, res: Response) => {
   return res.status(404).json({ success: false, message: "Route not found" });
 });
 
-app.use((error: unknown, req: Request, res: Response, next: Function) => {
-  if (res.headersSent) {
-    return next(error);
-  }
+// Global Error Handler
 
-  if (error instanceof AppError) {
-    return res.status(error.statusCode).json({
-      success: false,
-      message: error.message,
-    });
-  }
-
-  console.error("Unhandled Application Error:", error);
-  return res.status(500).json({
-    success: false,
-    message: "Internal Server Error",
-  });
-});
+app.use(globalErrorHandler);
 
 export default app;
