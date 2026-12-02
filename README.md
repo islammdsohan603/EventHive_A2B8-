@@ -565,50 +565,15 @@ The `errors` array is optional for business-rule errors. Never return stack trac
 
 ---
 
-## Implementation status and final checks
-
-The following items are based on the code shared during development. Verify the actual repository before treating any item as complete.
-
-### Shown in the shared code
-
-- [x] PostgreSQL connection pool using `pg.Pool`.
-- [x] `users`, `events`, and `bookings` table creation.
-- [x] Primary keys, foreign keys, `NOT NULL`, `UNIQUE`, `CHECK`, and `DEFAULT` constraints in the schema.
-- [x] Timestamp trigger function and triggers for the three tables.
-- [x] Signup service with password hashing and duplicate-email checks.
-- [x] Event create/list/single-read/update/delete service functions.
-- [x] Booking creation with event lookup, own-event restriction, date check, seat check, transaction, and booking insert.
-- [x] Booking history query using `JOIN` and `json_build_object`.
-- [x] Booking cancellation logic with ownership/status/date checks and seat restoration.
-
-### Verify or finish before final submission
-
-- [ ] Confirm the login service returns the assignment-required JWT token and safe user object. The shared earlier login implementation only showed credential comparison; token generation must be verified in the current code.
-- [ ] Confirm the `auth` middleware verifies the JWT and attaches `{ id, role }` to `req.user`.
-- [ ] Confirm the event creation route runs authentication middleware before the controller and only organizers can create events.
-- [ ] Confirm event update uses **PATCH**, not PUT, as required by the assignment.
-- [ ] Add and test ownership checks for event update and deletion.
-- [ ] For event seat updates, count confirmed tickets and reject a new total that is below tickets sold. Keep available seats unchanged when `total_seats` is not supplied.
-- [ ] Before event deletion, block deletion when confirmed bookings exist.
-- [ ] Confirm single-event response includes the organizer object (`id`, `name`, `email`).
-- [ ] Confirm event list search uses case-insensitive partial matching on title or description.
-- [ ] Fix and verify explicit SQL type casts in booking price calculation if PostgreSQL reports `unknown * unknown`.
-- [ ] In booking transactions, only run `ROLLBACK` after `BEGIN` succeeds, and always release the client in `finally`.
-- [ ] Test concurrent bookings and ensure the event row is locked with `SELECT ... FOR UPDATE` before checking and changing available seats.
-- [ ] Test every required success and error status with Postman or another API client.
-- [ ] Confirm the response body keys and structure match the assignment exactly.
-
----
-
 ## Deployment
 
 The assignment permits the backend to be deployed on **Render**, **Railway**, or **Vercel**, with PostgreSQL hosted on **NeonDB**, **Supabase**, or **Aiven**.
 
 Add the actual public URLs after deployment:
 
-- **Live API URL:** `<ADD_YOUR_DEPLOYED_API_URL>`
-- **GitHub repository:** `<ADD_YOUR_PUBLIC_GITHUB_REPOSITORY_URL>`
-- **Hosted database provider:** `<NeonDB / Supabase / Aiven>`
+- **Live API URL:** https://eventhivebackend.vercel.app
+- **GitHub repository:** https://github.com/islammdsohan603/EventHive_A2B8-
+ 
 
 Do not publish database credentials, JWT secrets, or private tokens.
 
@@ -620,13 +585,11 @@ The assignment requires answers to any two of the following topics. Each answer 
 
 1. JWT Authentication Flow
 2. Role-Based Authorization (RBAC)
-3. SQL Injection and Parameterized Queries
-4. PostgreSQL Database Connection Pooling (`pg.Pool`)
-5. Centralized Error Handling in Express
+3. Centralized Error Handling in Express
 
 Add the public video link here when ready:
 
-- **Interview video:** `<ADD_YOUR_PUBLIC_VIDEO_LINK>`
+- **Interview video:** https://drive.google.com/file/d/1J3iSD9C3pDGzqDE9sSiCxOUiQdv2-7ll/view?usp=sharing
 
 ---
 
