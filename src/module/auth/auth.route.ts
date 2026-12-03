@@ -1,5 +1,10 @@
 import { Router } from "express";
-import { loginController, SignUpController } from "./auth.controller";
+import {
+  generateTokenController,
+  loginController,
+  logoutController,
+  SignUpController,
+} from "./auth.controller";
 
 const router = Router();
 
@@ -7,5 +12,7 @@ const router = Router();
 router.post("/signup", SignUpController);
 // user login
 router.post("/login", loginController);
+router.post("/refresh-token", generateTokenController);
+router.post("/logout", logoutController);
 
 export const authRouter = router;

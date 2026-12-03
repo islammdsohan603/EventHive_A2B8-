@@ -137,6 +137,35 @@ export const initDataBase = async (): Promise<void> => {
   EXECUTE FUNCTION set_updated_at();
 `);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS refresh_sessions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        token_hash VARCHAR(64) NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        revoked_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id)
+          REFERENCES users(id)
+          ON DELETE CASCADE
+      );
+    `);
+
+    await pool.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS refresh_sessions_token_hash_unique
+      ON refresh_sessions(token_hash);
+    `);
+
+    await pool.query(`
+      DROP TRIGGER IF EXISTS refresh_sessions_updated_at ON refresh_sessions;
+
+      CREATE TRIGGER refresh_sessions_updated_at
+      BEFORE UPDATE ON refresh_sessions
+      FOR EACH ROW
+      EXECUTE FUNCTION set_updated_at();
+    `);
+
     console.log("All Database Tables Created Successfully!");
   } catch (error) {
     console.error("Database Initialization Failed:", error);

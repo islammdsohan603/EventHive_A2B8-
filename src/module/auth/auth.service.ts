@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
-import Jwt, { type SignOptions } from "jsonwebtoken";
+import Jwt, { type JwtPayload, type SignOptions } from "jsonwebtoken";
+import { createHash, randomUUID } from "node:crypto";
 
 import config from "../../config";
 import { pool } from "../../database/db";
@@ -130,18 +131,51 @@ export const loginService = async (payload: userLogin) => {
     throw new AppError(401, "Invalid email or password");
   }
 
-  const jwtPayload = {
+  const accessPayload = {
     id: user.id,
     role: user.role,
+    type: "access",
   };
 
-  const jwtOptions: SignOptions = config.jwt_expires_in === undefined
-    ? {}
-    : { expiresIn: config.jwt_expires_in };
-  const token = Jwt.sign(jwtPayload, config.jwt_secret, jwtOptions);
+  const accessOptions: SignOptions =
+    config.jwt_expires_in === undefined
+      ? {}
+      : { expiresIn: config.jwt_expires_in };
+  const token = Jwt.sign(accessPayload, config.jwt_secret, accessOptions);
+
+  const sessionId = randomUUID();
+  const refreshPayload = {
+    id: user.id,
+    role: user.role,
+    type: "refresh",
+  };
+  const refreshOptions: SignOptions =
+    config.refreshToken_expires_in === undefined
+      ? { jwtid: sessionId }
+      : { expiresIn: config.refreshToken_expires_in, jwtid: sessionId };
+  const refreshToken = Jwt.sign(
+    refreshPayload,
+    config.refreshToken_secret,
+    refreshOptions,
+  );
+  const decodedRefreshToken = Jwt.decode(refreshToken) as JwtPayload;
+  if (
+    typeof decodedRefreshToken !== "object" ||
+    typeof decodedRefreshToken.exp !== "number"
+  ) {
+    throw new AppError(500, "Failed to create refresh token");
+  }
+
+  const tokenHash = createHash("sha256").update(refreshToken).digest("hex");
+  await pool.query(
+    `INSERT INTO refresh_sessions (user_id, token_hash, expires_at)
+     VALUES ($1, $2, to_timestamp($3))`,
+    [user.id, tokenHash, decodedRefreshToken.exp],
+  );
 
   return {
     token,
+    refreshToken,
     user: {
       id: user.id,
       name: user.name,
@@ -149,4 +183,158 @@ export const loginService = async (payload: userLogin) => {
       role: user.role,
     },
   };
+};
+
+export const refreshTokenService = async (refreshToken: string) => {
+  if (!refreshToken) {
+    throw new AppError(401, "Refresh token is missing");
+  }
+
+  let decoded: JwtPayload;
+  try {
+    decoded = Jwt.verify(
+      refreshToken,
+      config.refreshToken_secret,
+    ) as JwtPayload;
+  } catch {
+    throw new AppError(401, "Invalid or expired refresh token");
+  }
+
+  if (
+    typeof decoded.id !== "number" ||
+    (decoded.role !== "attendee" && decoded.role !== "organizer") ||
+    decoded.type !== "refresh" ||
+    typeof decoded.jti !== "string"
+  ) {
+    throw new AppError(401, "Invalid refresh token");
+  }
+
+  const tokenHash = createHash("sha256").update(refreshToken).digest("hex");
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const sessionResult = await client.query(
+      `SELECT id, user_id, expires_at, revoked_at
+       FROM refresh_sessions
+       WHERE token_hash = $1 AND user_id = $2
+       FOR UPDATE`,
+      [tokenHash, decoded.id],
+    );
+    const session = sessionResult.rows[0];
+
+    if (
+      !session ||
+      session.revoked_at ||
+      new Date(session.expires_at).getTime() <= Date.now()
+    ) {
+      throw new AppError(401, "Invalid or expired refresh token");
+    }
+
+    const userResult = await client.query(
+      `SELECT id, name, email, role
+       FROM users
+       WHERE id = $1`,
+      [decoded.id],
+    );
+    const user = userResult.rows[0];
+
+    if (!user || user.role !== decoded.role) {
+      throw new AppError(401, "Invalid refresh token");
+    }
+
+    await client.query(
+      `UPDATE refresh_sessions
+       SET revoked_at = CURRENT_TIMESTAMP
+       WHERE id = $1`,
+      [session.id],
+    );
+
+    const accessPayload = {
+      id: user.id,
+      role: user.role,
+      type: "access",
+    };
+    const accessOptions: SignOptions =
+      config.jwt_expires_in === undefined
+        ? {}
+        : { expiresIn: config.jwt_expires_in };
+    const token = Jwt.sign(accessPayload, config.jwt_secret, accessOptions);
+
+    const nextSessionId = randomUUID();
+    const refreshPayload = {
+      id: user.id,
+      role: user.role,
+      type: "refresh",
+    };
+    const refreshOptions: SignOptions =
+      config.refreshToken_expires_in === undefined
+        ? { jwtid: nextSessionId }
+        : { expiresIn: config.refreshToken_expires_in, jwtid: nextSessionId };
+    const nextRefreshToken = Jwt.sign(
+      refreshPayload,
+      config.refreshToken_secret,
+      refreshOptions,
+    );
+    const nextDecoded = Jwt.decode(nextRefreshToken) as JwtPayload;
+    if (
+      typeof nextDecoded !== "object" ||
+      typeof nextDecoded.exp !== "number"
+    ) {
+      throw new AppError(500, "Failed to create refresh token");
+    }
+
+    await client.query(
+      `INSERT INTO refresh_sessions (user_id, token_hash, expires_at)
+       VALUES ($1, $2, to_timestamp($3))`,
+      [
+        user.id,
+        createHash("sha256").update(nextRefreshToken).digest("hex"),
+        nextDecoded.exp,
+      ],
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      token,
+      refreshToken: nextRefreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const logoutService = async (refreshToken: string) => {
+  if (!refreshToken) return;
+
+  let decoded: JwtPayload;
+  try {
+    decoded = Jwt.verify(
+      refreshToken,
+      config.refreshToken_secret,
+    ) as JwtPayload;
+  } catch {
+    return;
+  }
+
+  if (decoded.type !== "refresh" || typeof decoded.id !== "number") return;
+
+  const tokenHash = createHash("sha256").update(refreshToken).digest("hex");
+  await pool.query(
+    `UPDATE refresh_sessions
+     SET revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP)
+     WHERE token_hash = $1 AND user_id = $2`,
+    [tokenHash, decoded.id],
+  );
 };
